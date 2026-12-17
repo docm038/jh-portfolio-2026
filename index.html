@@ -1,0 +1,262 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>채지혜 — Service Planner</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#212121;font:16px/1.6 Pretendard,Arial,sans-serif}a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;background:none;border:none;padding:0}a:hover,button:hover{opacity:.6}
+header{position:fixed;inset:0 0 auto;background:white;z-index:3;height:65px;display:flex;align-items:center;justify-content:space-between;padding:0 max(6%,(100% - 1410px)/2)}
+nav{display:flex;gap:80px;font-size:20px;align-items:center}.brand{position:absolute;left:50%;transform:translateX(-50%);font-size:40px}.compact,.phone{display:none}
+@media(max-width:1439px){header{padding:0 10%}nav .wide{display:none}.compact{display:block}}
+aside{position:fixed;top:65px;left:10%;background:white;padding:16px 40px 28px 0;z-index:4;font-size:20px}aside a{display:block;padding:5px 0}
+dialog{padding:35px;border:0;width:min(92%,650px);color:#212121}dialog::backdrop{background:#0006}input{width:100%;border:0;border-bottom:1px solid;font:inherit;font-size:24px;padding:12px 0;outline:none}dialog button{float:right;font-size:24px}dialog h2{font-weight:400}dialog img{display:block;width:100%;max-height:66vh;object-fit:contain}
+@keyframes appear{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@media(max-width:991px){header{height:55px;padding:0 14px}.brand{font-size:20px}nav,.desktop{display:none}.phone{display:block}aside{inset:55px 0 0;padding:20px}main{padding:0 15px 130px}.grid{--cols:2;--gap:14px}dialog{padding:20px}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}}
+</style><link rel="stylesheet" href="home.css">
+<style>/* Works 목록에서만 한 화면을 사용한다. 상세 페이지는 문서 스크롤 유지. */
+html:has(main:not([hidden])){overflow:hidden}
+main{width:min(100%,178dvh,1640px);height:100dvh;margin:auto;container-type:inline-size}
+#selection{height:100%;display:grid;grid-template-columns:26.4% 22.9% 5% 45.7%;grid-template-rows:minmax(0,1fr);padding:calc(50dvh - 17.7cqw) 0 max(5dvh,calc(50dvh - 22.5cqw));align-items:start}
+.w-intro{padding:0 1.5cqw 0 2.1cqw;animation:rise .65s both}
+.w-intro h2{display:flex;gap:12px;font:400 clamp(12px,1cqw,14px)/1.35 Pretendard,Arial,sans-serif;margin:0;color:#676767}
+.w-intro b{font-weight:400;color:#181818}
+.w-intro p{font-size:clamp(13px,1.08cqw,16px);letter-spacing:-.032em;line-height:1.6;margin:1.4cqw 0;word-break:keep-all}
+.w-preview{width:100%;min-width:0}
+#poster{position:relative;display:block;width:100%;aspect-ratio:293/373;overflow:hidden;background:#f5f5f5;animation:unveil .85s cubic-bezier(.2,.7,.15,1) both}
+#poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#poster img:is(:first-child,:nth-child(4)){object-fit:contain;background:#fffcf9}
+#selection button:hover{opacity:1}
+#facts{margin-top:1.25cqw;display:grid;grid-template-columns:27% auto;font-size:clamp(12px,1cqw,14px);line-height:1.5}
+#facts span{color:#737373}
+.w-index{grid-column:4;display:flex;flex-direction:column;align-items:start;min-width:0;height:100%;padding-right:2.1cqw}
+#names{position:relative;width:100%;font-size:3.44cqw;margin-top:-.13em}
+#names button{display:flex;align-items:baseline;width:100%;font:inherit;line-height:1.09;letter-spacing:-.055em;color:#b1b1b1;text-align:left;transition:color .25s,padding .35s;animation:rise .65s calc(.12s + var(--i)*.09s) both;white-space:nowrap}
+@media(min-width:851px) and (min-height:501px), (min-aspect-ratio:6/5) and (min-height:501px) and (min-width:700px){
+ #names button+button{margin-top:.68cqw}
+}
+#names button[lang=ko]{font-size:.91em;line-height:1.2;letter-spacing:-.07em}
+#names button[aria-pressed=true]{color:#161616;padding-left:2.25cqw}
+#names em{opacity:0;font:italic clamp(12px,1.16cqw,18px)/1.2 Georgia,serif;letter-spacing:-.025em;margin-left:1cqw;transform:translateX(-8px);transition:.35s;white-space:normal}
+#names [aria-pressed=true] em{opacity:1;transform:none}
+#mark{position:absolute;width:.34em;height:.34em;border-radius:50%;background:#181818;top:0;left:0;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#visit{margin-top:auto;width:22.9cqw;border-top:1px solid;padding:6px 0 0;display:flex;align-items:center;justify-content:space-between;font-size:clamp(12px,1cqw,14px);line-height:1.25}
+#visit span{font-size:17px;transition:transform .3s}
+#visit:hover span{transform:translate(3px,-3px)}
+#results{font-size:13px;margin-top:16px}
+#results button{margin-left:10px;text-decoration:underline}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes unveil{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
+/* 세로 화면에서는 남는 높이를 기준으로 썸네일 크기를 계산한다. */
+@media(max-width:850px) and (max-aspect-ratio:6/5){
+ main{width:min(100%,540px)}
+ #selection{padding:clamp(65px,9dvh,95px) 6% max(2.5dvh,env(safe-area-inset-bottom));grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;row-gap:1.7dvh;align-items:stretch}
+ .w-intro{padding:0}.w-intro h2{justify-content:space-between}.w-intro p{display:none}
+ #results{margin-top:4px;font-size:12px}
+ .w-preview{display:flex;flex-direction:column;justify-content:center;align-items:center;container-type:size}
+ #poster{flex:none;height:auto;align-self:center;width:min(66%,calc((100cqh - 64px)*.7855));max-height:100%;aspect-ratio:293/373}
+ #facts{width:min(100%,max(218px,66%));margin-top:9px;line-height:1.45}
+ .w-index{grid-column:1;height:auto;padding:0}
+ #names{font-size:min(8.2vw,4.35dvh,41px)}
+ #names button{min-height:clamp(32px,5.2dvh,50px);align-items:center}
+ #names button[aria-pressed=true]{padding-left:.56em}
+ #names em{font-size:clamp(11px,3vw,15px);margin-left:10px}
+ #visit{margin-top:1.7dvh;width:100%;min-height:34px}
+}
+/* 가로로 돌린 휴대폰과 높이가 낮은 창 */
+@media(max-height:500px) and (min-aspect-ratio:6/5){
+ main{width:min(100%,210dvh)}
+ #selection{padding:calc(60px + 2dvh) 4% 4dvh;grid-template-columns:38% 6% 56%;grid-template-rows:auto minmax(0,1fr);row-gap:2dvh}
+ .w-intro{grid-area:1/1/2/-1;padding:0;display:flex;gap:16px}.w-intro p{display:none}#results{margin:0;font-size:11px}
+ .w-preview{grid-area:2/1;justify-self:center;width:min(100%,calc((92dvh - 134px)*.7855))}
+ #facts{font-size:11px;line-height:1.25;margin-top:6px;grid-template-columns:35px 1fr;width:max(100%,172px)}
+ .w-index{grid-area:2/3;padding:0}#names{font-size:min(4.1cqw,7dvh)}
+ #names button{align-items:center;min-height:8dvh}#names em{font-size:11px}
+ #visit{width:80%;min-height:28px}
+}
+@media(prefers-reduced-motion:reduce){#selection *{transition:none!important;animation:none!important}}
+</style>
+<style>html:has(#ask[open]){overflow:hidden}
+#ask{margin:auto;padding:0;width:min(704px,94vw);height:min(712px,90dvh);max-height:none;max-width:none;overflow:hidden;border-radius:22px;box-shadow:0 24px 100px #0002;color:#181818;background:white;font:400 16px/1.6 Pretendard,Arial,sans-serif;letter-spacing:-.025em}
+#ask::backdrop{background:#17171745;backdrop-filter:blur(6px)}
+#ask button{float:none;font:inherit;letter-spacing:inherit}
+#ask :is(button,a):hover{opacity:1}
+#ask :is(button,a):focus-visible{outline:2px solid #2353f5;outline-offset:2px}
+#ask .aq-shell{height:100%;display:flex;flex-direction:column}
+#ask .aq-head{display:flex;align-items:center;gap:18px;border-bottom:1px solid #eee;padding:13px 20px 13px 26px;font-size:14px}
+#ask .aq-head b{font:500 21px/1.2 Arial,sans-serif;letter-spacing:-.055em;margin-right:auto}
+#ask #aq-close{font:300 26px/1 Arial;border-radius:50%;width:34px;height:34px}
+#ask #aq-close:hover,#ask .aq-choice:hover,#ask .aq-link:hover{background:#f5f5f4}
+#ask #aq-new:hover{text-decoration:underline}
+#aq-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 7% 16px;display:flex;flex-direction:column;scrollbar-width:thin}
+#aq-body>*{flex:none}
+#aq-start{text-align:center;margin:auto 0 28px;padding-top:22px}
+#ask #aq-start h2{font-size:clamp(22px,4vw,30px);line-height:1.3;font-weight:500;letter-spacing:-.055em;margin:11px 0 8px}
+#aq-start p{font-size:14px;margin:0;color:#696969}
+#aq-prompts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+#aq-start:not([hidden])~#aq-prompts{margin:0 auto auto;display:grid;width:min(100%,460px)}
+#ask .aq-choice{display:flex;align-items:center;gap:10px;border:1px solid #e3e3e3;border-radius:24px;font-size:14px;text-align:left;padding:8px 14px;line-height:1.45;word-break:keep-all}
+#ask #aq-start:not([hidden])~#aq-prompts .aq-choice{padding:12px 18px;border-radius:14px;font-size:15px}
+#ask .aq-choice:after{content:'↗';color:#777;margin-left:auto}
+#ask .aq-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+#ask .aq-user{background:#f0f0ef;border-radius:21px;padding:10px 17px;width:fit-content;max-width:85%;margin:25px 0 22px auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#ask .aq-answer{margin:0 0 18px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.7}
+#ask .aq-answer p{margin:0 0 12px;white-space:pre-line}
+#ask .aq-label{display:block;font:500 16px/1.5 Arial;letter-spacing:-.035em;margin-bottom:9px}
+#ask .aq-link{display:flex;align-items:center;padding:10px 14px;border:1px solid #e3e3e3;border-radius:12px;gap:10px;font-size:15px;margin:6px 0}
+#ask .aq-link span{margin-left:auto;font-size:13px;color:#555}
+#ask .aq-foot{padding:10px 6% 16px}
+#aq-form{display:flex;align-items:flex-end;border:1px solid #d9d9d9;border-radius:27px;padding:9px 10px 9px 20px;gap:10px;box-shadow:0 3px 12px #00000008}
+#aq-form:focus-within{border-color:#999}
+#ask textarea{flex:1;resize:none;border:none;background:none;font:inherit;line-height:24px;padding:6px 0;outline:0;min-width:0;min-height:36px;max-height:108px;letter-spacing:inherit}
+#ask #aq-form button{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;background:#181818;color:white}
+#ask #aq-form button:disabled{background:#cecece}
+#ask .aq-note{font-size:12px;text-align:center;color:#757575;margin-top:10px}
+#ask .aq-wait{display:flex;gap:5px;align-items:center;height:28px}
+#ask .aq-wait i{height:7px;width:7px;border-radius:50%;background:#222;animation:aqBounce .84s infinite ease-in-out}
+#ask .aq-wait i:nth-child(2){animation-delay:.12s}
+#ask .aq-wait i:nth-child(3){animation-delay:.24s}
+@keyframes aqBounce{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-6px);opacity:1}}
+@media(prefers-reduced-motion:reduce){#ask .aq-wait i{animation:none}}
+@media(max-width:600px){#ask{width:100vw;height:100dvh;border-radius:0}#aq-body{padding-inline:5%}#ask .aq-foot{padding:6px 4% max(12px,env(safe-area-inset-bottom))}#ask .aq-head{padding:10px 14px 10px 20px}#ask #aq-start:not([hidden])~#aq-prompts .aq-choice{font-size:14px;padding:11px 13px}}
+#ask .aq-user{font-weight:500;word-break:keep-all}
+#ask .aq-user:before{content:"Q.";color:#2353f5;font-weight:700;margin-right:8px}
+#ask .aq-label{font-weight:600;color:#2353f5}
+#ask .aq-answer strong{font-weight:700;color:#153eb9;background:#edf2ff;border-radius:4px;padding:1px 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#ask .aq-answer ul{margin:10px 0 18px;padding:0 0 0 20px;color:#444;font-size:15px}
+#ask .aq-answer li+li{margin-top:9px}
+#ask .aq-answer li::marker{color:#2353f5}
+#ask .aq-direct{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 16px;background:#191919;color:#fff;border-radius:12px;margin:8px 0;font-size:15px}
+#ask .aq-direct:hover{background:#2353f5}
+</style><div id="opening" hidden>
+ <div class="signal" aria-hidden="true"><i></i><i></i><i></i></div>
+ <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+ <div class="line"><span class="seed">관찰</span><span class="phrase">에서 시작해,</span><span class="answer"><span>일상의 불편을</span> <em>서비스</em>로 풀어냅니다.</span></div>
+ <svg class="drop" viewBox="0 0 50 80" aria-hidden="true"><path fill="white" d="M25 0C24 22 1 35 1 55a24 24 0 0 0 48 0C49 35 26 22 25 0"/></svg>
+ <div class="flood"></div><button lang="en">Skip ↗</button>
+</div>
+<script>if((!location.hash||location.hash==='#home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.getElementById('opening').hidden=false</script>
+<header><nav><a href="#works">Works</a><a class="wide" href="#about">About</a><a class="wide" href="#contact">Contact</a><button class="compact" aria-label="More" onclick="toggleMenu()">•••</button></nav>
+<button class="phone" aria-label="Menu" onclick="toggleMenu()"><svg width="18" height="16" stroke="currentColor"><path d="M0 2H18M0 8H18M0 14H18"/></svg></button>
+<a class="brand" href="#home">Chae Jeehye.</a><button aria-label="Search" aria-haspopup="dialog" aria-controls="ask" onclick="searchWorks()"><span class="desktop">Search</span><svg class="phone" width="20" height="20" stroke="currentColor" fill="none"><circle cx="8" cy="8" r="7"/><path d="M13 13L19 19"/></svg></button></header>
+<aside hidden><a href="#works">Works</a><a href="#about">About</a><a href="#contact">Contact</a></aside>
+<section id="home" class="folio">
+ <div class="stage" tabindex="0" role="group" aria-label="관찰 렌즈. 마우스, 터치 또는 방향키로 이동하세요. 누르면 확대되고 선을 클릭하면 점이 생깁니다.">
+  <div class="plane">
+   <svg class="orbit" viewBox="-560 -295 1120 590" aria-hidden="true" fill="none" stroke="currentColor">
+    <g transform="rotate(-13)"></g>
+   </svg>
+   <div class="signature"><h1>Service <span>Planner.</span></h1><p>사람들이 무심코 하는 행동에서 서비스의 실마리를 찾는 <b>기획자 채지혜</b>입니다.</p></div>
+  </div>
+  <div class="lens" aria-hidden="true"></div>
+  <div class="echo" aria-hidden="true"></div>
+ </div>
+ <div class="bar"><button class="replay">Intro ↻</button><a href="#about">About ↗</a><a href="#works">Works ↗</a></div>
+</section>
+<section id="about" class="folio" hidden aria-label="채지혜 소개와 이력">
+ <div class="resume">
+  <div class="bio">
+   <a class="portrait" href="#home" aria-label="메인 관찰 렌즈로 돌아가기">
+    <img src="works/jeehye.webp" alt="채지혜">
+    <svg viewBox="0 0 420 360" fill="none" aria-hidden="true">
+     <g transform="rotate(-19 210 180)" stroke="#191919"><ellipse cx="210" cy="180" rx="206" ry="69" stroke-width="1.1"/><circle cx="416" cy="180" r="6" fill="#191919"/><circle cx="4" cy="180" r="3" fill="#191919"/></g>
+    </svg>
+   </a>
+   <div><div class="bio-role">Service Planner　/　채지혜</div>
+   <h1>Chae Jeehye<span>.</span></h1>
+   <p>사람들이 무심코 반복하는 행동을 관찰하고,<br>그 안에서 발견한 불편을 서비스로 풀어냅니다.</p>
+   <a class="bio-mail" href="mailto:chaejeehye038@gmail.com">chaejeehye038@gmail.com ↗</a></div>
+  </div>
+  <div class="cv">
+   <div class="cv-tabs" role="group" aria-label="이력 분류">
+    <button aria-pressed="true" aria-controls="cv-work">경험</button>
+    <button aria-pressed="false" aria-controls="cv-awards">수상·선발</button>
+    <button aria-pressed="false" aria-controls="cv-school">학력·자격</button>
+    <button aria-pressed="false" aria-controls="cv-tools">활용 도구</button>
+   </div>
+   <div class="cv-sheet" id="cv-work">
+    <div><time>2026. 07–08</time><span>TISSUE OFFICE 단기 인턴<small>게임 기획 · AI 프로토타이핑</small></span></div>
+    <a href="#digging"><time>2026. 04–11</time><span>DIGGING — Music Map ↗<small>서비스 공동 기획 · 전시 공간 설계와 4일간의 현장 운영</small></span></a>
+    <div><time>2025. 10–12</time><span>경기아트센터 × DIMA · ArtG Infinity Project</span></div>
+    <div><time>2025. 10–11</time><span>뉴미디어콘텐츠학과 제11회 졸업전시 홍보영상 제작</span></div>
+    <div><time>2025. 09–11</time><span>AI 영상 전시 〈아니근데진짜〉 제작 참여</span></div>
+    <div><time>2025. 08–12</time><span>산학공동기술개발 과제 참여</span></div>
+    <div><time>2025. 07–12</time><span>AI 단편영화 〈Not Too Late〉 제작 참여</span></div>
+    <a href="#local-living"><time>2025. 04–12</time><span>교내 창업동아리 NeoBrick · 지방자취국 ↗</span></a>
+    <div><time>2024. 09–11</time><span>온라인 전시 〈THE EDGE〉 제작 참여</span></div>
+   </div>
+   <div class="cv-sheet" id="cv-awards" hidden>
+    <div><time>2025. 11</time><span>제11회 START-UP ESG 창업아이디어 경진대회<small>동상</small></span></div>
+    <div><time>2025. 11</time><span>교내 창업경진대회 청년창업챌린지<small>금상</small></span></div>
+    <div><time>2025. 07–10</time><span>학생 창업유망팀 300+<small>성장트랙 최종 선발</small></span></div>
+    <a href="#easydew"><time>2025. 05</time><span>대웅제약 이지듀 가상 옥외광고 공모전 ↗<small>광고 기획 부문 대상</small></span></a>
+   </div>
+   <div class="cv-sheet" id="cv-school" hidden>
+    <div><time>2027. 02</time><span>동아방송예술대학교 뉴미디어콘텐츠과<small>졸업 예정</small></span></div>
+    <div><time>2024. 02</time><span>서울컨벤션고등학교 졸업</span></div>
+    <div><time>2025</time><span>AI-POT 1급</span></div>
+    <div><time>2023</time><span>GTQi 2급</span></div>
+    <div><time>2017</time><span>GTQ 2급</span></div>
+   </div>
+   <div class="cv-sheet" id="cv-tools" hidden>
+    <a href="#focus"><time>Figma</time><span>화면 흐름 설계 · 프로토타입 제작<small>FOCUS 워크북 체험 ↗</small></span></a>
+    <a href="#digging"><time>Notion</time><span>일정과 역할 관리 · 협업 자료 정리<small>DIGGING 전시 운영 ↗</small></span></a>
+    <div><time>Photoshop</time><span>콘텐츠 디자인 · 영상용 시각 요소 제작</span></div>
+    <div><time>Illustrator</time><span>아이콘 · 벡터 그래픽 제작</span></div>
+    <div><time>생성형 AI</time><span>문서와 홍보 카피 초안 작성 · 콘텐츠 제작</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="bar"><a href="#home">← Home</a><a href="#works">Works ↗</a></div>
+</section>
+<section id="contact" class="folio" hidden>
+ <div class="spread"><div><h1>Contact.</h1><p class="tag">채지혜　/　Service Planner</p></div>
+ <div class="copy"><h2>어떤 프로젝트를 함께 해 볼까요?</h2>
+ <p>서비스 기획, 사용자 조사, 인터랙티브 콘텐츠에 관심이 있어요.</p>
+ <div id="reach"><a href="mailto:chaejeehye038@gmail.com">chaejeehye038@gmail.com ↗</a><a href="https://www.instagram.com/d_owo_b_vv/" target="_blank" rel="noopener">Instagram　@d_owo_b_vv ↗</a></div>
+ <button class="asklink" onclick="searchWorks()">프로젝트에 대해 질문하기 ↗</button></div></div>
+ <div class="bar"><a href="#about">About ↗</a><a href="#works">Works ↗</a></div>
+</section>
+<main hidden><div id="selection">
+ <div class="w-intro"><h2>(Selected Works) <b id="total"></b></h2><p lang="ko">사람들의 행동을 관찰하고,<br>그 안에서 발견한 문제를<br>서비스와 콘텐츠로 풀어냅니다.</p><div id="results" hidden><span id="match"></span><button id="reset">All works ↗</button></div></div>
+ <div class="w-preview"><button id="poster"></button><div id="facts" aria-live="polite"></div></div>
+ <div class="w-index"><div id="names" role="group" aria-label="Projects"></div><button id="visit">View Project <span>↗</span></button></div>
+</div></main>
+<dialog><button aria-label="Close" onclick="modal.close()">×</button><article></article></dialog>
+<div id="casebook" role="main" aria-labelledby="case-name" tabindex="-1" hidden>
+ <div class="cb-top"><a href="#works">← All Works</a><span id="cb-index"></span></div>
+ <h1 id="case-name"></h1>
+ <div class="cb-grid">
+  <div><button type="button" id="cb-art"></button><div id="cb-links"></div></div>
+  <dl id="cb-info"></dl>
+  <div id="cb-story"></div>
+ </div>
+ <section id="focus-live" hidden aria-label="FOCUS 프로토타입">
+ <div class="live-head"><h2>REMIND ME</h2><a target="_blank" rel="noopener noreferrer" id="live-link">Figma에서 열기 ↗</a></div>
+ <div class="live-bar"><button id="live-start" type="button" aria-controls="live-window" aria-expanded="false">프로토타입 체험 →</button>
+ <button hidden id="live-reset" type="button">처음부터 ↻</button>
+ <span>Figma 로그인이 필요할 수 있어요.</span></div>
+ <div id="live-window" hidden></div>
+</section><div id="journey"></div><details id="materials"><summary>Project archive　·　작업 자료 보기</summary><section id="cb-gallery" aria-label="작업물 슬라이드">
+  <div class="cb-controls"><span>Selected work</span><span class="cb-count"></span><button id="cb-play"></button><button class="prev" aria-label="이전 이미지">←</button><button class="next" aria-label="다음 이미지">→</button><button id="cb-expand" aria-label="크게 보기">↗</button></div>
+  <div class="cb-frame"></div>
+ </section>
+ </details><a id="cb-next"></a>
+</div>
+<dialog id="ask" aria-label="프로젝트 질문" lang="ko">
+ <div class="aq-shell">
+  <div class="aq-head"><b>Ask JH.</b><button id="aq-new" type="button">새 대화</button><button id="aq-close" aria-label="채팅 닫기">×</button></div>
+  <div id="aq-body">
+   <div id="aq-start">
+    <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M22 1Q23 22 44 24Q23 25 22 47Q20 25 0 24Q20 22 22 1"/><path fill="#2353f5" d="M39 0Q40 8 48 9Q40 10 39 18Q38 10 30 9Q38 8 39 0"/></svg>
+    <h2>어떤 프로젝트가 궁금하세요?</h2>
+    <p>채지혜의 네 가지 프로젝트에서 답을 찾아드려요.</p>
+   </div>
+   <div id="aq-log" role="log" aria-live="polite" aria-label="대화 내용"></div>
+   <div id="aq-prompts"></div>
+  </div>
+  <div class="aq-foot">
+   <form id="aq-form"><textarea id="aq-input" rows="1" maxlength="500" aria-label="프로젝트 질문 입력" placeholder="프로젝트에 대해 물어보세요" enterkeyhint="send"></textarea><button type="submit" aria-label="질문 보내기" disabled><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 17V3m-6 6 6-6 6 6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+   <div class="aq-note">포트폴리오 기반 답변 · 대화는 이 페이지에서만 유지돼요.</div>
+  </div>
+ </div>
+</dialog>
+<dialog id="viewer" aria-label="작업물 크게 보기"><div class="cb-frame"></div><div class="cb-controls"><span class="cb-count"></span><button class="prev" aria-label="이전 이미지">←</button><button class="next" aria-label="다음 이미지">→</button><button id="cb-close" autofocus>Close ×</button></div></dialog>
+<script src="images.js"></script><script src="gallery.js"></script></html>
